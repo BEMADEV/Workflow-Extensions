@@ -559,7 +559,7 @@ namespace com.bemaservices.WorkflowExtensions.Web.UI.Controls
             if ( listSource.ToUpper().Contains( "SELECT" ) && listSource.ToUpper().Contains( "FROM" ) )
             {
                 var tableValues = new List<string>();
-                DataTable dataTable = Rock.Data.DbService.GetDataTable( listSource, CommandType.Text, null );
+                DataTable dataTable = GetListSourceDataTable( listSource );
                 if ( dataTable != null && dataTable.Columns.Contains( "Value" ) && dataTable.Columns.Contains( "Text" ) )
                 {
                     foreach ( DataRow row in dataTable.Rows )
@@ -617,7 +617,7 @@ namespace com.bemaservices.WorkflowExtensions.Web.UI.Controls
             if ( listSource.ToUpper().Contains( "SELECT" ) && listSource.ToUpper().Contains( "FROM" ) )
             {
                 var tableValues = new List<string>();
-                DataTable dataTable = Rock.Data.DbService.GetDataTable( listSource, CommandType.Text, null );
+                DataTable dataTable = GetListSourceDataTable( listSource );
                 if ( dataTable != null && dataTable.Columns.Contains( "Value" ) && dataTable.Columns.Contains( "ParentValue" ) && dataTable.Columns.Contains( "Text" ) )
                 {
                     foreach ( DataRow row in dataTable.Rows )
@@ -661,7 +661,7 @@ namespace com.bemaservices.WorkflowExtensions.Web.UI.Controls
             if ( listSource.ToUpper().Contains( "SELECT" ) && listSource.ToUpper().Contains( "FROM" ) )
             {
                 var tableValues = new List<string>();
-                DataTable dataTable = Rock.Data.DbService.GetDataTable( listSource, CommandType.Text, null );
+                DataTable dataTable = GetListSourceDataTable( listSource );
                 if ( dataTable != null && dataTable.Columns.Contains( "Value" ) && dataTable.Columns.Contains( "ParentValue" ) && dataTable.Columns.Contains( "Text" ) )
                 {
                     foreach ( DataRow row in dataTable.Rows )
@@ -689,6 +689,21 @@ namespace com.bemaservices.WorkflowExtensions.Web.UI.Controls
             }
 
             return parentValue;
+        }
+
+        /// <summary>
+        /// Runs a SQL list source from the field configuration and returns its rows.
+        /// </summary>
+        /// <param name="listSource">The Lava-resolved 'Values' or 'Child Values' setting.</param>
+        /// <returns>The query results.</returns>
+        /// <remarks>
+        /// The query runs inside a transaction that is always rolled back, so any INSERT, UPDATE or DELETE
+        /// batched after the SELECT is undone (RSA-0109-012). This matches how Rock's own Single-Select
+        /// field type runs its SQL list source (Rock.Field.Helper.GetConfiguredValues).
+        /// </remarks>
+        private static DataTable GetListSourceDataTable( string listSource )
+        {
+            return DbService.GetDataTable( listSource, CommandType.Text, null, null, rollbackTransaction: true );
         }
     }
 }
