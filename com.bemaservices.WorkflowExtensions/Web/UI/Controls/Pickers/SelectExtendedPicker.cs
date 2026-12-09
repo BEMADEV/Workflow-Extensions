@@ -666,7 +666,7 @@ namespace com.bemaservices.WorkflowExtensions.Web.UI.Controls
                 {
                     foreach ( DataRow row in dataTable.Rows )
                     {
-                        if ( childValue.IsNullOrWhiteSpace() || row["childvalue"].ToString() == childValue )
+                        if ( childValue.IsNullOrWhiteSpace() || row["value"].ToString() == childValue )
                         {
                             parentValue = row["parentvalue"].ToString();
                         }
