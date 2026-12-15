@@ -1,39 +1,38 @@
-﻿// <copyright>
-// Copyright by BEMA Information Technologies
+﻿﻿// Copyright by BEMA Software Services
 //
 // Licensed under the Rock Community License (the "License");
 // you may not use this file except in compliance with the License.
 // You may obtain a copy of the License at
 //
-// http://www.rockrms.com/license
+// <http://www.rockrms.com/license>
 //
 // Unless required by applicable law or agreed to in writing, software
 // distributed under the License is distributed on an "AS IS" BASIS,
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
-// </copyright>
 //
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.ComponentModel.Composition;
-using System.Linq;
 
-using Rock;
 using Rock.Attribute;
 using Rock.Data;
 using Rock.Model;
-using Rock.Web.Cache;
 using Rock.Workflow;
 
 namespace com.bemaservices.WorkflowExtensions.Workflow.Action
 {
     /// <summary>
-    /// Adds a new person to a family.
+    /// Finds or creates a person by running Rock's stock Person Attribute From Fields action.
     /// </summary>
+    /// <remarks>
+    /// This action no longer adds anyone to a family (RSA-0109-003). It runs the stock action with the same settings
+    /// until it is removed, so workflows should switch to the stock Person Attribute From Fields action.
+    /// </remarks>
     [ActionCategory( "BEMA Services > Workflow Extensions" )]
-    [Description( "Sets an attribute to a person with matching name and email. If single match is not found a new person will be created." )]
+    [Description( "Deprecated: runs the stock Person Attribute From Fields action and no longer adds the person to a family. Use the stock action instead." )]
     [Export( typeof( ActionComponent ) )]
     [ExportMetadata( "ComponentName", "Add New Person to Family" )]
 
@@ -55,17 +54,25 @@ namespace com.bemaservices.WorkflowExtensions.Workflow.Action
     [WorkflowTextOrAttribute( "Birth Year", "Attribute Value", "The number corresponding to the birth year of a person or the attribute that contains the number corresponding to a birth year for a person  <span class='tip tip-lava'></span>",
         false, "", "", 6, BIRTH_YEAR_KEY, new string[] { "Rock.Field.Types.TextFieldType" } )]
 
-    // New Person Config
+    // New Person Config (same keys as the stock action, which reads them)
     [WorkflowAttribute( "Person Attribute", "The person attribute to set the value to the person found or created.",
         true, "", "", 7, PERSON_ATTRIBUTE_KEY, new string[] { "Rock.Field.Types.PersonFieldType" } )]
-    [WorkflowAttribute( "Family Attribute", "The group attribute to add the person to.",
-        true, "", "", 8, FAMILY_ATTRIBUTE_KEY, new string[] { "Rock.Field.Types.GroupFieldType" } )]
-    [WorkflowAttribute( "Group Role Attribute", "The group role the person will have.",
-        true, "", "", 9, GROUP_ROLE_ATTRIBUTE_KEY, new string[] { "Rock.Field.Types.GroupRoleFieldType" } )]
     [DefinedValueField( Rock.SystemGuid.DefinedType.PERSON_RECORD_STATUS, "Default Record Status", "The record status to use when creating a new person", false, false,
-        Rock.SystemGuid.DefinedValue.PERSON_RECORD_STATUS_PENDING, "", 10 )]
+        Rock.SystemGuid.DefinedValue.PERSON_RECORD_STATUS_PENDING, "", 8 )]
+    [DefinedValueField( Rock.SystemGuid.DefinedType.RECORD_SOURCE_TYPE, "Default Record Source", "The record source to use when creating a new person (default = 'Workflow'). If a 'RecordSource' page parameter is found, it will be used instead.", false, false,
+        Rock.SystemGuid.DefinedValue.RECORD_SOURCE_TYPE_WORKFLOW, "", 9 )]
     [DefinedValueField( Rock.SystemGuid.DefinedType.PERSON_CONNECTION_STATUS, "Default Connection Status", "The connection status to use when creating a new person", false, false,
-        Rock.SystemGuid.DefinedValue.PERSON_CONNECTION_STATUS_PROSPECT, "", 11 )]
+        Rock.SystemGuid.DefinedValue.PERSON_CONNECTION_STATUS_PROSPECT, "", 10 )]
+    [WorkflowAttribute( "Default Campus", "The attribute value to use as the default campus when creating a new person.",
+        false, "", "", 11, DEFAULT_CAMPUS_KEY, new string[] { "Rock.Field.Types.CampusFieldType" } )]
+
+    // Update settings. Defaults to false, unlike the stock action, so a matched person's email isn't changed from form input (RSA-0109-003).
+    [BooleanField(
+        name: "Update Email?",
+        description: "If a person is found matching the various attributes, but the primary email is different, should the person's primary email be updated?",
+        key: UPDATE_PRIMARY_EMAIL_KEY,
+        defaultValue: false,
+        order: 12 )]
 
     public class GetPersonFromFields : ActionComponent
     {
@@ -73,15 +80,12 @@ namespace com.bemaservices.WorkflowExtensions.Workflow.Action
         private const string LAST_NAME_KEY = "LastName";
         private const string EMAIL_KEY = "Email";
         private const string PERSON_ATTRIBUTE_KEY = "PersonAttribute";
-        private const string FAMILY_ATTRIBUTE_KEY = "FamilyAttribute";
-        private const string GROUP_ROLE_ATTRIBUTE_KEY = "GroupRoleAttribute";
-        private const string DEFAULT_CONNECTION_STATUS_KEY = "DefaultConnectionStatus";
-        private const string DEFAULT_RECORD_STATUS_KEY = "DefaultRecordStatus";
         private const string DEFAULT_CAMPUS_KEY = "DefaultCampus";
         private const string MOBILE_NUMBER_KEY = "MobileNumber";
         private const string BIRTH_MONTH_KEY = "BirthMonth";
         private const string BIRTH_DAY_KEY = "BirthDay";
         private const string BIRTH_YEAR_KEY = "BirthYear";
+        private const string UPDATE_PRIMARY_EMAIL_KEY = "UpdatePrimaryEmail";
 
         /// <summary>
         /// Executes the specified workflow.
@@ -93,154 +97,8 @@ namespace com.bemaservices.WorkflowExtensions.Workflow.Action
         /// <returns></returns>
         public override bool Execute( RockContext rockContext, WorkflowAction action, Object entity, out List<string> errorMessages )
         {
-            errorMessages = new List<string>();
-
-            var attribute = AttributeCache.Get( GetAttributeValue( action, PERSON_ATTRIBUTE_KEY ).AsGuid(), rockContext );
-            if ( attribute != null )
-            {
-                var mergeFields = GetMergeFields( action );
-                string firstName = ExtensionMethods.GetActionSettingValue( action, FIRST_NAME_KEY, mergeFields );
-                string lastName = ExtensionMethods.GetActionSettingValue( action, LAST_NAME_KEY, mergeFields );
-                string email = ExtensionMethods.GetActionSettingValue( action, EMAIL_KEY, mergeFields );
-                string mobileNumber = ExtensionMethods.GetActionSettingValue( action, MOBILE_NUMBER_KEY, mergeFields ) ?? string.Empty;
-
-                int? birthDay = ExtensionMethods.GetActionSettingValue( action, BIRTH_DAY_KEY, mergeFields ).AsIntegerOrNull();
-                int? birthMonth = ExtensionMethods.GetActionSettingValue( action, BIRTH_MONTH_KEY, mergeFields ).AsIntegerOrNull();
-                int? birthYear = ExtensionMethods.GetActionSettingValue( action, BIRTH_YEAR_KEY, mergeFields ).AsIntegerOrNull();
-
-                var groupService = new GroupService( rockContext );
-                var familyGroup = groupService.Get( GetAttributeValue( action, FAMILY_ATTRIBUTE_KEY, true ).AsGuid() );
-
-                // BD 5/5/22: Fix null ref exception when family created in same workflow/rockContext instance by explicitly loading group type
-                if ( familyGroup.GroupType == null ) { // Only load GroupType if we don't already have it
-                    rockContext.Entry(familyGroup).Reference(fg => fg.GroupType).Load();
-                }
-                // End BD 5/5/22 Bugfix
-
-                if ( familyGroup.GroupType.Guid != Rock.SystemGuid.GroupType.GROUPTYPE_FAMILY.AsGuid() )
-                {
-                    errorMessages.Add( "Provided group was not a group of type Family." );
-                }
-                else
-                {
-                    var groupRole = familyGroup.GroupType.Roles.Where( gr => gr.Guid == GetAttributeValue( action, GROUP_ROLE_ATTRIBUTE_KEY, true ).AsGuid() ).FirstOrDefault();
-                    if ( groupRole == null )
-                    {
-                        errorMessages.Add( "Invalid or no Group Role provided." );
-                    }
-                    else
-                    {
-                        if ( string.IsNullOrWhiteSpace( firstName ) ||
-                   string.IsNullOrWhiteSpace( lastName ) )
-                        {
-                            errorMessages.Add( "First Name and Last Name are required. One or more of these values was not provided!" );
-                        }
-                        else
-                        {
-                            Person person = null;
-                            PersonAlias personAlias = null;
-                            var personService = new PersonService( rockContext );
-                            var personQuery = new PersonService.PersonMatchQuery( firstName, lastName, email, mobileNumber, null, birthMonth, birthDay, birthYear );
-                            person = personService.FindPerson( personQuery, true );
-
-                            if ( person != null )
-                            {
-                                personAlias = person.PrimaryAlias;
-                                if ( !familyGroup.Members.Where( gm => gm.PersonId == person.Id ).Any() )
-                                {
-                                    PersonService.AddPersonToFamily( person, false, familyGroup.Id, groupRole.Id, rockContext );
-                                }
-                            }
-                            else
-                            {
-                                // Add New Person
-                                person = new Person();
-                                person.FirstName = firstName.FixCase();
-                                person.LastName = lastName.FixCase();
-                                person.IsEmailActive = true;
-                                person.Email = email;
-                                person.EmailPreference = EmailPreference.EmailAllowed;
-                                person.RecordTypeValueId = DefinedValueCache.Get( Rock.SystemGuid.DefinedValue.PERSON_RECORD_TYPE_PERSON.AsGuid() ).Id;
-                                person.BirthMonth = birthMonth;
-                                person.BirthDay = birthDay;
-                                person.BirthYear = birthYear;
-
-                                UpdatePhoneNumber( person, mobileNumber );
-
-                                var defaultConnectionStatus = DefinedValueCache.Get( GetAttributeValue( action, DEFAULT_CONNECTION_STATUS_KEY ).AsGuid() );
-                                if ( defaultConnectionStatus != null )
-                                {
-                                    person.ConnectionStatusValueId = defaultConnectionStatus.Id;
-                                }
-
-                                var defaultRecordStatus = DefinedValueCache.Get( GetAttributeValue( action, DEFAULT_RECORD_STATUS_KEY ).AsGuid() );
-                                if ( defaultRecordStatus != null )
-                                {
-                                    person.RecordStatusValueId = defaultRecordStatus.Id;
-                                }
-
-                                PersonService.AddPersonToFamily( person, true, familyGroup.Id, groupRole.Id, rockContext );
-                                if ( familyGroup != null && familyGroup.Members.Any() )
-                                {
-                                    person = familyGroup.Members.Select( m => m.Person ).Where(p=> p.Id == person.Id).First();
-                                    personAlias = person.PrimaryAlias;
-                                }
-                            }
-
-                            if ( person != null && personAlias != null )
-                            {
-                                SetWorkflowAttributeValue( action, attribute.Guid, personAlias.Guid.ToString() );
-                                action.AddLogEntry( string.Format( "Set '{0}' attribute to '{1}'.", attribute.Name, person.FullName ) );
-                                return true;
-                            }
-                            else
-                            {
-                                errorMessages.Add( "Person or Primary Alias could not be determined!" );
-                            }
-                        }
-                    }
-                }
-            }
-            else
-            {
-                errorMessages.Add( "Person Attribute could not be found!" );
-            }
-
-            if ( errorMessages.Any() )
-            {
-                errorMessages.ForEach( m => action.AddLogEntry( m, true ) );
-                return false;
-            }
-
-            return true;
+            // Run the stock action. It reads this action's settings by the same keys.
+            return new Rock.Workflow.Action.GetPersonFromFields().Execute( rockContext, action, entity, out errorMessages );
         }
-
-        void UpdatePhoneNumber( Person person, string mobileNumber )
-        {
-            if ( !string.IsNullOrWhiteSpace( PhoneNumber.CleanNumber( mobileNumber ) ) )
-            {
-                var phoneNumberType = DefinedValueCache.Get( Rock.SystemGuid.DefinedValue.PERSON_PHONE_TYPE_MOBILE.AsGuid() );
-                if ( phoneNumberType == null )
-                {
-                    return;
-                }
-
-                var phoneNumber = person.PhoneNumbers.FirstOrDefault( n => n.NumberTypeValueId == phoneNumberType.Id );
-                string oldPhoneNumber = string.Empty;
-                if ( phoneNumber == null )
-                {
-                    phoneNumber = new PhoneNumber { NumberTypeValueId = phoneNumberType.Id };
-                    person.PhoneNumbers.Add( phoneNumber );
-                }
-                else
-                {
-                    oldPhoneNumber = phoneNumber.NumberFormattedWithCountryCode;
-                }
-
-                // TODO handle country code here
-                phoneNumber.Number = PhoneNumber.CleanNumber( mobileNumber );
-            }
-        }
-
     }
 }
