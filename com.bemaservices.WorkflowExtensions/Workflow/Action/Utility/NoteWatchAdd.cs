@@ -36,7 +36,7 @@ namespace com.bemaservices.WorkflowExtensions.Workflow.Action.Utility
     /// Adds a Note to an Entity
     /// </summary>
     [ActionCategory( "BEMA Services > Workflow Extensions" )]
-    [Description( "Adds a note watch." )]
+    [Description( "Adds a note watch. This action will be retired soon. Use the modify entity Lava command instead (for example {% modifyperson %}, which needs the RockEntityModify Lava command enabled), run from a Lava Run action." )]
     [Export( typeof( Rock.Workflow.ActionComponent ) )]
     [ExportMetadata( "ComponentName", "Note Watch Add" )]
 
@@ -113,6 +113,8 @@ namespace com.bemaservices.WorkflowExtensions.Workflow.Action.Utility
 
         public override bool Execute( RockContext rockContext, WorkflowAction action, Object entity, out List<string> errorMessages )
         {
+            ExtensionMethods.LogRetiringAction( action, "Note Watch Add", ExtensionMethods.ModifyEntityReplacement );
+
             errorMessages = new List<string>();
 
             // Get the entity type

@@ -32,7 +32,7 @@ using Rock.Workflow;
 namespace com.bemaservices.WorkflowExtensions.Workflow.Action
 {
     [ActionCategory( "BEMA Services > Workflow Extensions" )]
-    [Description( "Adds an item to a specified Attribute Matrix with the specified values." )]
+    [Description( "Adds an item to a specified Attribute Matrix with the specified values. This action will be retired soon. Use the modify entity Lava command instead (for example {% modifyperson %}, which needs the RockEntityModify Lava command enabled), run from a Lava Run action." )]
     [Export( typeof( ActionComponent ) )]
     [ExportMetadata( "ComponentName", "Attribute Matrix Item Add" )]
 
@@ -50,6 +50,8 @@ namespace com.bemaservices.WorkflowExtensions.Workflow.Action
         /// <returns></returns>
         public override bool Execute( RockContext rockContext, WorkflowAction action, Object entity, out List<string> errorMessages )
         {
+            ExtensionMethods.LogRetiringAction( action, "Attribute Matrix Item Add", ExtensionMethods.ModifyEntityReplacement );
+
             errorMessages = new List<string>();
             var attributeMatrixItemService = new AttributeMatrixItemService( rockContext );
             var attributeMatrixService = new AttributeMatrixService( rockContext );

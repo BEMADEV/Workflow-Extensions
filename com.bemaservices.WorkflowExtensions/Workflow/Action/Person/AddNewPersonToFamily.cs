@@ -97,6 +97,8 @@ namespace com.bemaservices.WorkflowExtensions.Workflow.Action
         /// <returns></returns>
         public override bool Execute( RockContext rockContext, WorkflowAction action, Object entity, out List<string> errorMessages )
         {
+            ExtensionMethods.LogRetiringAction( action, "Add New Person to Family", "the stock Person Attribute From Fields action" );
+
             // Run the stock action. It reads this action's settings by the same keys.
             return new Rock.Workflow.Action.GetPersonFromFields().Execute( rockContext, action, entity, out errorMessages );
         }

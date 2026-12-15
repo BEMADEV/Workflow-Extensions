@@ -108,6 +108,8 @@ namespace com.bemaservices.WorkflowExtensions.Workflow.Action
         /// <returns></returns>
         public override bool Execute( RockContext rockContext, WorkflowAction action, object entity, out List<string> errorMessages )
         {
+            ExtensionMethods.LogRetiringAction( action, "Group Member Add From Attribute", ExtensionMethods.ModifyEntityReplacement );
+
             errorMessages = new List<string>();
 
             // Determine which group to add the person to

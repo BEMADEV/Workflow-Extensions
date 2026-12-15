@@ -39,5 +39,19 @@ namespace com.bemaservices.WorkflowExtensions.Workflow.Action
 
    public class SendSms : Rock.Workflow.Action.SendSms
     {
+        /// <summary>
+        /// Logs that this action will be retired, then runs the stock SMS Send action.
+        /// </summary>
+        /// <param name="rockContext">The rock context.</param>
+        /// <param name="action">The action.</param>
+        /// <param name="entity">The entity.</param>
+        /// <param name="errorMessages">The error messages.</param>
+        /// <returns><c>true</c> if the action succeeded; otherwise <c>false</c>.</returns>
+        public override bool Execute( RockContext rockContext, WorkflowAction action, object entity, out List<string> errorMessages )
+        {
+            ExtensionMethods.LogRetiringAction( action, "SMS Send From Attribute", "the stock SMS Send action" );
+
+            return base.Execute( rockContext, action, entity, out errorMessages );
+        }
     }
 }

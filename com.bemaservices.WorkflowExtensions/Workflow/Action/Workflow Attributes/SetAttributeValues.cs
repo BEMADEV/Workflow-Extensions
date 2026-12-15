@@ -52,6 +52,8 @@ namespace com.bemaservices.WorkflowExtensions.Workflow.Action
         /// <returns></returns>
         public override bool Execute( RockContext rockContext, WorkflowAction action, Object entity, out List<string> errorMessages )
         {
+            ExtensionMethods.LogRetiringAction( action, "Attribute Values Set", ExtensionMethods.ModifyEntityReplacement );
+
             errorMessages = new List<string>();
             var attributeMatrixGuid = GetAttributeValue( action, "Matrix" ).AsGuid();
             var attributeMatrix = new AttributeMatrixService( rockContext ).Get( attributeMatrixGuid );

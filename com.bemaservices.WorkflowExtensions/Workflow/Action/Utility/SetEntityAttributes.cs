@@ -52,6 +52,8 @@ namespace com.bemaservices.WorkflowExtensions.Workflow.Action
         /// <returns></returns>
         public override bool Execute( RockContext rockContext, WorkflowAction action, Object entity, out List<string> errorMessages )
         {
+            ExtensionMethods.LogRetiringAction( action, "Entity Attributes Set", ExtensionMethods.ModifyEntityReplacement );
+
             errorMessages = new List<string>();
 
             // Get the entity type

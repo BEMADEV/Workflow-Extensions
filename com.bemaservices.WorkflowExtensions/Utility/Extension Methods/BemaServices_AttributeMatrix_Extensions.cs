@@ -107,6 +107,27 @@ namespace com.bemaservices.WorkflowExtensions
         }
 
         /// <summary>
+        /// The replacement named in the retirement notice for actions that change records.
+        /// </summary>
+        public const string ModifyEntityReplacement = "the modify entity Lava command (for example {% modifyperson %}, which needs the RockEntityModify Lava command enabled), run from a Lava Run action";
+
+        /// <summary>
+        /// Logs an exception, and a workflow log entry, saying a Workflow Extensions action will be retired, so admins can
+        /// find the workflow types that still use it.
+        /// </summary>
+        /// <param name="action">The workflow action being run.</param>
+        /// <param name="actionName">The action's name as shown in the workflow editor.</param>
+        /// <param name="replacement">What to use instead.</param>
+        public static void LogRetiringAction( WorkflowAction action, string actionName, string replacement )
+        {
+            var workflowTypeName = action?.Activity?.Workflow?.WorkflowTypeCache?.Name ?? "an unknown workflow type";
+            var message = $"The Workflow Extensions action \"{actionName}\" will be retired soon and is still used by the \"{workflowTypeName}\" workflow type. Replace it with {replacement}.";
+
+            ExceptionLogService.LogException( new Exception( message ) );
+            action?.AddLogEntry( message, true );
+        }
+
+        /// <summary>
         /// Gets an entity from a Guid or IdKey. Plain integer Ids are refused, so a value a requester can set can't be
         /// used to walk through records by number (RSA-0109-005).
         /// </summary>

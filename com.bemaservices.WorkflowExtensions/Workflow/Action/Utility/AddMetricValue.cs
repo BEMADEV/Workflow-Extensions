@@ -34,7 +34,7 @@ namespace com.bemaservices.WorkflowExtensions.Workflow.Action
     /// Sets an entity property.
     /// </summary>
     [ActionCategory( "BEMA Services > Workflow Extensions" )]
-    [Description( "Adds a metric value." )]
+    [Description( "Adds a metric value. This action will be retired soon. Use the modify entity Lava command instead (for example {% modifyperson %}, which needs the RockEntityModify Lava command enabled), run from a Lava Run action." )]
     [Export( typeof( ActionComponent ) )]
     [ExportMetadata( "ComponentName", "Metric Value Add" )]
 
@@ -58,6 +58,8 @@ namespace com.bemaservices.WorkflowExtensions.Workflow.Action
         /// <returns></returns>
         public override bool Execute( RockContext rockContext, WorkflowAction action, Object entity, out List<string> errorMessages )
         {
+            ExtensionMethods.LogRetiringAction( action, "Metric Value Add", ExtensionMethods.ModifyEntityReplacement );
+
             errorMessages = new List<string>();
 
             var mergeFields = GetMergeFields( action );
