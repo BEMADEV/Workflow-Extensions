@@ -161,7 +161,7 @@ namespace com.bemaservices.WorkflowExtensions.Workflow.Action
 
             var mergeFields = GetMergeFields( action );
             int weeksOut = GetAttributeValue( action, AttributeKey.WeeksOut ).AsInteger();
-            string attributeKey = GetAttributeValue( action, AttributeKey.AutoScheduleAttributeKey, true ).ResolveMergeFields( mergeFields );
+            string attributeKey = ExtensionMethods.GetActionSettingValue( action, AttributeKey.AutoScheduleAttributeKey, mergeFields );
 
             if ( !errorMessages.Any() )
             {

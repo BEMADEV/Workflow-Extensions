@@ -62,11 +62,11 @@ namespace com.bemaservices.WorkflowExtensions.Workflow.Action
 
             var mergeFields = GetMergeFields( action );
             RockContext _rockContext = new RockContext();
-            string metricIdGuidString = GetAttributeValue( action, "MetricIdGuid", true ).ResolveMergeFields( mergeFields ).Trim();
-            DateTime? metricValueDate = GetAttributeValue( action, "MetricValueDate", true ).ResolveMergeFields( mergeFields ).Trim().AsDateTime();
+            string metricIdGuidString = ExtensionMethods.GetActionSettingValue( action, "MetricIdGuid", mergeFields ).Trim();
+            DateTime? metricValueDate = ExtensionMethods.GetActionSettingValue( action, "MetricValueDate", mergeFields ).Trim().AsDateTime();
             var metricValueType = GetAttributeValue( action, "MetricValueType", true ).Trim().ConvertToEnum<MetricValueType>();
-            decimal? yValue = GetAttributeValue( action, "YValue", true ).ResolveMergeFields( mergeFields ).Trim().AsDecimalOrNull();
-            string note = GetAttributeValue( action, "Note", true ).ResolveMergeFields( mergeFields ).Trim();
+            decimal? yValue = ExtensionMethods.GetActionSettingValue( action, "YValue", mergeFields ).Trim().AsDecimalOrNull();
+            string note = ExtensionMethods.GetActionSettingValue( action, "Note", mergeFields ).Trim();
 
             // Get the entity
             MetricService metricService = new MetricService( _rockContext );
@@ -95,7 +95,7 @@ namespace com.bemaservices.WorkflowExtensions.Workflow.Action
 
             if ( metricValueDate == null )
             {
-                errorMessages.Add( string.Format( "MetricValueDate is in an invalid format ('{0}')!", GetAttributeValue( action, "MetricValueDate", true ).ResolveMergeFields( mergeFields ).Trim() ) );
+                errorMessages.Add( string.Format( "MetricValueDate is in an invalid format ('{0}')!", ExtensionMethods.GetActionSettingValue( action, "MetricValueDate", mergeFields ).Trim() ) );
                 return false;
             }
 
@@ -107,7 +107,7 @@ namespace com.bemaservices.WorkflowExtensions.Workflow.Action
 
             if ( yValue == null )
             {
-                errorMessages.Add( string.Format( "YValue is in an invalid format ('{0}')!", GetAttributeValue( action, "YValue", true ).ResolveMergeFields( mergeFields ).Trim() ) );
+                errorMessages.Add( string.Format( "YValue is in an invalid format ('{0}')!", ExtensionMethods.GetActionSettingValue( action, "YValue", mergeFields ).Trim() ) );
                 return false;
             }
 
@@ -129,8 +129,8 @@ namespace com.bemaservices.WorkflowExtensions.Workflow.Action
                 {
                     attributeMatrixItem.LoadAttributes();
 
-                    string partitionLabel = attributeMatrixItem.GetMatrixAttributeValue( action, "Label", true ).ResolveMergeFields( mergeFields );
-                    string entityIdGuidString = attributeMatrixItem.GetMatrixAttributeValue( action, "Value", true ).ResolveMergeFields( mergeFields ).Trim();
+                    string partitionLabel = attributeMatrixItem.GetMatrixSettingValue( action, "Label", mergeFields );
+                    string entityIdGuidString = attributeMatrixItem.GetMatrixSettingValue( action, "Value", mergeFields ).Trim();
 
                     if ( emptyValueHandling == "IGNORE" && String.IsNullOrWhiteSpace( entityIdGuidString ) )
                     {

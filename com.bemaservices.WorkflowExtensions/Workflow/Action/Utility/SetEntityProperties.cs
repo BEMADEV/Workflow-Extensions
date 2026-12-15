@@ -79,7 +79,7 @@ namespace com.bemaservices.WorkflowExtensions.Workflow.Action
             // Get the entity
             EntityTypeService entityTypeService = new EntityTypeService( _rockContext );
             IEntity entityObject = null;
-            string entityIdGuidString = GetAttributeValue( action, "EntityIdGuid", true ).ResolveMergeFields( mergeFields ).Trim();
+            string entityIdGuidString = ExtensionMethods.GetActionSettingValue( action, "EntityIdGuid", mergeFields ).Trim();
             var entityGuid = entityIdGuidString.AsGuidOrNull();
             var newEntity = false;
             if ( entityGuid.HasValue )
@@ -137,8 +137,8 @@ namespace com.bemaservices.WorkflowExtensions.Workflow.Action
                     attributeMatrixItem.LoadAttributes();
 
 
-                    string propertyName = attributeMatrixItem.GetMatrixAttributeValue( action, "PropertyName", true ).ResolveMergeFields( mergeFields );
-                    string propertyValue = attributeMatrixItem.GetMatrixAttributeValue( action, "Value", true ).ResolveMergeFields( mergeFields );
+                    string propertyName = attributeMatrixItem.GetMatrixSettingValue( action, "PropertyName", mergeFields );
+                    string propertyValue = attributeMatrixItem.GetMatrixSettingValue( action, "Value", mergeFields );
 
                     if ( emptyValueHandling == "IGNORE" && String.IsNullOrWhiteSpace( propertyValue ) )
                     {

@@ -65,7 +65,7 @@ namespace com.bemaservices.WorkflowExtensions.Workflow.Action
                     var attribute = AttributeCache.Get( attributeMatrixItem.GetAttributeValue( "WorkflowAttribute" ).AsGuid(), rockContext );
                     if ( attribute != null )
                     {
-                        string value = value = attributeMatrixItem.GetMatrixAttributeValue( action, "Value", true ).ResolveMergeFields( mergeFields );
+                        string value = value = attributeMatrixItem.GetMatrixSettingValue( action, "Value", mergeFields );
                         if ( attribute.FieldTypeId == FieldTypeCache.Get( Rock.SystemGuid.FieldType.ENCRYPTED_TEXT.AsGuid(), rockContext ).Id ||
                             attribute.FieldTypeId == FieldTypeCache.Get( Rock.SystemGuid.FieldType.SSN.AsGuid(), rockContext ).Id )
                         {

@@ -99,14 +99,14 @@ namespace com.bemaservices.WorkflowExtensions.Workflow.Action
             if ( attribute != null )
             {
                 var mergeFields = GetMergeFields( action );
-                string firstName = GetAttributeValue( action, FIRST_NAME_KEY, true ).ResolveMergeFields( mergeFields );
-                string lastName = GetAttributeValue( action, LAST_NAME_KEY, true ).ResolveMergeFields( mergeFields );
-                string email = GetAttributeValue( action, EMAIL_KEY, true ).ResolveMergeFields( mergeFields );
-                string mobileNumber = GetAttributeValue( action, MOBILE_NUMBER_KEY, true ).ResolveMergeFields( mergeFields ) ?? string.Empty;
+                string firstName = ExtensionMethods.GetActionSettingValue( action, FIRST_NAME_KEY, mergeFields );
+                string lastName = ExtensionMethods.GetActionSettingValue( action, LAST_NAME_KEY, mergeFields );
+                string email = ExtensionMethods.GetActionSettingValue( action, EMAIL_KEY, mergeFields );
+                string mobileNumber = ExtensionMethods.GetActionSettingValue( action, MOBILE_NUMBER_KEY, mergeFields ) ?? string.Empty;
 
-                int? birthDay = GetAttributeValue( action, BIRTH_DAY_KEY, true ).ResolveMergeFields( mergeFields ).AsIntegerOrNull();
-                int? birthMonth = GetAttributeValue( action, BIRTH_MONTH_KEY, true ).ResolveMergeFields( mergeFields ).AsIntegerOrNull();
-                int? birthYear = GetAttributeValue( action, BIRTH_YEAR_KEY, true ).ResolveMergeFields( mergeFields ).AsIntegerOrNull();
+                int? birthDay = ExtensionMethods.GetActionSettingValue( action, BIRTH_DAY_KEY, mergeFields ).AsIntegerOrNull();
+                int? birthMonth = ExtensionMethods.GetActionSettingValue( action, BIRTH_MONTH_KEY, mergeFields ).AsIntegerOrNull();
+                int? birthYear = ExtensionMethods.GetActionSettingValue( action, BIRTH_YEAR_KEY, mergeFields ).AsIntegerOrNull();
 
                 var groupService = new GroupService( rockContext );
                 var familyGroup = groupService.Get( GetAttributeValue( action, FAMILY_ATTRIBUTE_KEY, true ).AsGuid() );

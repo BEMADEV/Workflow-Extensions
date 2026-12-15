@@ -54,7 +54,7 @@ namespace com.bemaservices.WorkflowExtensions.Workflow.Action
 
             FinancialScheduledTransactionService financialScheduledTransactionService = new FinancialScheduledTransactionService( rockContext );
             FinancialScheduledTransaction financialScheduledTransaction = null;
-            string financialScheduledTransactionIdGuidString = GetAttributeValue( action, "ScheduledTransactionIdGuid", true ).ResolveMergeFields( mergeFields ).Trim();
+            string financialScheduledTransactionIdGuidString = ExtensionMethods.GetActionSettingValue( action, "ScheduledTransactionIdGuid", mergeFields ).Trim();
             var financialScheduledTransactionGuid = financialScheduledTransactionIdGuidString.AsGuidOrNull();
             if ( financialScheduledTransactionGuid.HasValue )
             {

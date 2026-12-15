@@ -134,7 +134,7 @@ namespace com.bemaservices.WorkflowExtensions.Workflow.Action.Utility
             // Get the entity
             EntityTypeService entityTypeService = new EntityTypeService( _rockContext );
             IEntity entityObject = null;
-            string entityIdGuidString = GetAttributeValue( action, AttributeKeys.EntityIdGuid, true ).ResolveMergeFields( mergeFields ).Trim();
+            string entityIdGuidString = ExtensionMethods.GetActionSettingValue( action, AttributeKeys.EntityIdGuid, mergeFields ).Trim();
             var entityId = entityIdGuidString.AsIntegerOrNull();
             if ( entityId.HasValue )
             {

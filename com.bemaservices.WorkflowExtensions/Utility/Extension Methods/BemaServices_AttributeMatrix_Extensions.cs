@@ -1,18 +1,16 @@
-﻿// <copyright>
-// Copyright by BEMA Information Technologies
+﻿// Copyright by BEMA Software Services
 //
 // Licensed under the Rock Community License (the "License");
 // you may not use this file except in compliance with the License.
 // You may obtain a copy of the License at
 //
-// http://www.rockrms.com/license
+// <http://www.rockrms.com/license>
 //
 // Unless required by applicable law or agreed to in writing, software
 // distributed under the License is distributed on an "AS IS" BASIS,
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
-// </copyright>
 //
 using System;
 using System.Collections.Generic;
@@ -36,8 +34,8 @@ namespace com.bemaservices.WorkflowExtensions
         /// </summary>
         /// <param name="attributeMatrixItem">The attributeMatrixItem.</param>
         /// <param name="key">The key.</param>
-        /// <param name="checkWorkflowAttributeValue">if set to <c>true</c> and the returned value is a guid, check to see if the workflow 
-        /// or activity contains an attribute with that guid. This is useful when using the WorkflowTextOrAttribute field types to get the 
+        /// <param name="checkWorkflowAttributeValue">if set to <c>true</c> and the returned value is a guid, check to see if the workflow
+        /// or activity contains an attribute with that guid. This is useful when using the WorkflowTextOrAttribute field types to get the
         /// actual value or workflow value.</param>
         /// <returns></returns>
         public static string GetMatrixAttributeValue( this AttributeMatrixItem attributeMatrixItem, WorkflowAction action, string key, bool checkWorkflowAttributeValue )
@@ -45,30 +43,109 @@ namespace com.bemaservices.WorkflowExtensions
             string value = attributeMatrixItem.GetAttributeValue( key );
             if ( checkWorkflowAttributeValue )
             {
-                Guid? attributeGuid = value.AsGuidOrNull();
-                if ( attributeGuid.HasValue )
+                var attribute = GetReferencedAttribute( value );
+                if ( attribute != null )
                 {
-                    var attribute = AttributeCache.Get( attributeGuid.Value );
-                    if ( attribute != null )
-                    {
-                        value = action.GetWorkflowAttributeValue( attributeGuid.Value );
-                        if ( !string.IsNullOrWhiteSpace( value ) )
-                        {
-                            if ( attribute.FieldTypeId == FieldTypeCache.Get( Rock.SystemGuid.FieldType.ENCRYPTED_TEXT.AsGuid() ).Id )
-                            {
-                                value = Rock.Security.Encryption.DecryptString( value );
-                            }
-                            else if ( attribute.FieldTypeId == FieldTypeCache.Get( Rock.SystemGuid.FieldType.SSN.AsGuid() ).Id )
-                            {
-                                value = Rock.Field.Types.SSNFieldType.UnencryptAndClean( value );
-                            }
-                        }
-                    }
+                    value = GetWorkflowAttributeData( action, attribute );
                 }
             }
 
             return value;
         }
 
+        /// <summary>
+        /// Gets a matrix cell's value, rendering Lava only when the cell holds literal admin text.
+        /// </summary>
+        /// <param name="attributeMatrixItem">The attribute matrix item.</param>
+        /// <param name="action">The workflow action.</param>
+        /// <param name="key">The matrix column key.</param>
+        /// <param name="mergeFields">The merge fields for the admin text.</param>
+        /// <returns>The selected workflow attribute's value as plain data, or the cell's text with its Lava resolved.</returns>
+        /// <remarks>
+        /// A selected workflow attribute can hold form input or page parameters, so its value is never rendered
+        /// as a Lava template (RSA-0109-001).
+        /// </remarks>
+        public static string GetMatrixSettingValue( this AttributeMatrixItem attributeMatrixItem, WorkflowAction action, string key, Dictionary<string, object> mergeFields )
+        {
+            var setting = attributeMatrixItem.GetAttributeValue( key );
+
+            // Return a selected workflow attribute's value as is.
+            var attribute = GetReferencedAttribute( setting );
+            if ( attribute != null )
+            {
+                return GetWorkflowAttributeData( action, attribute );
+            }
+
+            // Render Lava in the admin-entered text.
+            return setting.ResolveMergeFields( mergeFields );
+        }
+
+        /// <summary>
+        /// Gets an action setting's value, rendering Lava only when the setting holds literal admin text.
+        /// </summary>
+        /// <param name="action">The workflow action.</param>
+        /// <param name="key">The action attribute key.</param>
+        /// <param name="mergeFields">The merge fields for the admin text.</param>
+        /// <returns>The selected workflow attribute's value as plain data, or the setting's text with its Lava resolved.</returns>
+        /// <remarks>
+        /// Replaces <c>GetAttributeValue( action, key, true ).ResolveMergeFields( mergeFields )</c>, which rendered a
+        /// selected workflow attribute's value, such as form input, as a Lava template (RSA-0109-001).
+        /// </remarks>
+        public static string GetActionSettingValue( WorkflowAction action, string key, Dictionary<string, object> mergeFields )
+        {
+            var setting = Rock.Workflow.ActionComponent.GetActionAttributeValue( action, key );
+
+            // Return a selected workflow attribute's value as is.
+            var attribute = GetReferencedAttribute( setting );
+            if ( attribute != null )
+            {
+                return GetWorkflowAttributeData( action, attribute );
+            }
+
+            // Render Lava in the admin-entered text.
+            return setting.ResolveMergeFields( mergeFields );
+        }
+
+        /// <summary>
+        /// Gets the attribute a WorkflowTextOrAttribute setting selects.
+        /// </summary>
+        /// <param name="setting">The setting's stored value.</param>
+        /// <returns>The attribute when the value is an existing attribute's Guid; otherwise <c>null</c>.</returns>
+        private static AttributeCache GetReferencedAttribute( string setting )
+        {
+            var attributeGuid = setting.AsGuidOrNull();
+            return attributeGuid.HasValue ? AttributeCache.Get( attributeGuid.Value ) : null;
+        }
+
+        /// <summary>
+        /// Gets a workflow or activity attribute's value, decrypting encrypted text and SSN values.
+        /// </summary>
+        /// <param name="action">The workflow action.</param>
+        /// <param name="attribute">The selected attribute.</param>
+        /// <returns>The attribute's value.</returns>
+        /// <remarks>
+        /// Matches Rock's ActionComponent.GetAttributeValue( action, key, true ).
+        /// </remarks>
+        private static string GetWorkflowAttributeData( WorkflowAction action, AttributeCache attribute )
+        {
+            var value = action.GetWorkflowAttributeValue( attribute.Guid );
+            if ( string.IsNullOrWhiteSpace( value ) )
+            {
+                return value;
+            }
+
+            // Decrypt values stored by the encrypted field types.
+            if ( attribute.FieldTypeId == FieldTypeCache.Get( Rock.SystemGuid.FieldType.ENCRYPTED_TEXT.AsGuid() ).Id )
+            {
+                return Rock.Security.Encryption.DecryptString( value );
+            }
+
+            if ( attribute.FieldTypeId == FieldTypeCache.Get( Rock.SystemGuid.FieldType.SSN.AsGuid() ).Id )
+            {
+                return Rock.Field.Types.SSNFieldType.UnencryptAndClean( value );
+            }
+
+            return value;
+        }
     }
 }

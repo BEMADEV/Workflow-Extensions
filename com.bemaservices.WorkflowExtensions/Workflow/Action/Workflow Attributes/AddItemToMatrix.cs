@@ -131,14 +131,14 @@ namespace com.bemaservices.WorkflowExtensions.Workflow.Action
                                 action.AddLogEntry( "Loading Mapping Item" );
                                 attributeMatrixItem.LoadAttributes();
 
-                                string columnKey = attributeMatrixItem.GetMatrixAttributeValue( action, "ColumnKey", true ).ResolveMergeFields( GetMergeFields( action ) );
+                                string columnKey = attributeMatrixItem.GetMatrixSettingValue( action, "ColumnKey", GetMergeFields( action ) );
                                 action.AddLogEntry( String.Format("Found Mapping for |{0}|", columnKey ));
 
                                 if ( newMatrixItem.Attributes.ContainsKey( columnKey ) )
                                 {
                                     action.AddLogEntry( String.Format( "Found matching column in target matrix for {0}", columnKey ) );
 
-                                    string columnValue = attributeMatrixItem.GetMatrixAttributeValue( action, "ColumnValue", true ).ResolveMergeFields( GetMergeFields( action ) );
+                                    string columnValue = attributeMatrixItem.GetMatrixSettingValue( action, "ColumnValue", GetMergeFields( action ) );
                                     newMatrixItem.SetAttributeValue( columnKey, columnValue );
                                     action.AddLogEntry( String.Format( "Set Attribute with Key {0} to {1}", columnKey, columnValue ) );
                                 }
