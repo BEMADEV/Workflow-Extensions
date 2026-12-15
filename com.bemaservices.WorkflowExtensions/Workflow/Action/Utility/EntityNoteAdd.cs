@@ -50,7 +50,7 @@ namespace com.bemaservices.WorkflowExtensions.Workflow.Action.Utility
     [WorkflowTextOrAttribute(
         "Entity Id or Guid",
         "Entity Attribute",
-        Description = "The id or guid of the entity. <span class='tip tip-lava'></span>.",
+        Description = "The Guid or IdKey of the entity. Plain integer ids are not accepted. <span class='tip tip-lava'></span>",
         IsRequired = true,
         Order = 1,
         Key = AttributeKeys.EntityIdGuid)]
@@ -134,19 +134,8 @@ namespace com.bemaservices.WorkflowExtensions.Workflow.Action.Utility
             EntityTypeService entityTypeService = new EntityTypeService(_rockContext);
             IEntity entityObject = null;
             string entityIdGuidString = ExtensionMethods.GetActionSettingValue( action, AttributeKeys.EntityIdGuid, mergeFields ).Trim();
-            var entityId = entityIdGuidString.AsIntegerOrNull();
-            if (entityId.HasValue)
-            {
-                entityObject = entityTypeService.GetEntity(entityType.Id, entityId.Value);
-            }
-            else
-            {
-                var entityGuid = entityIdGuidString.AsGuidOrNull();
-                if (entityGuid.HasValue)
-                {
-                    entityObject = entityTypeService.GetEntity(entityType.Id, entityGuid.Value);
-                }
-            }
+            // Guid or IdKey only; plain integer Ids are refused (RSA-0109-005).
+            entityObject = ExtensionMethods.GetEntityByGuidOrIdKey( entityTypeService, entityType.Id, entityIdGuidString );
 
             if (entityObject == null)
             {

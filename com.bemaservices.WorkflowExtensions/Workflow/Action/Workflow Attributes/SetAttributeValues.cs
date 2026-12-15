@@ -35,7 +35,7 @@ namespace com.bemaservices.WorkflowExtensions.Workflow.Action
     /// Sets an attribute's value to the selected value
     /// </summary>
     [ActionCategory( "BEMA Services > Workflow Extensions" )]
-    [Description( "Sets multiple attributes' values to the selected values." )]
+    [Description( "Sets multiple attributes' values to the selected values. This action will be retired soon. Use the modify entity Lava command instead (for example {% modifyperson %}, which needs the RockEntityModify Lava command enabled), run from a Lava Run action." )]
     [Export( typeof( ActionComponent ) )]
     [ExportMetadata( "ComponentName", "Attribute Values Set" )]
 

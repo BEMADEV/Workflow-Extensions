@@ -33,12 +33,12 @@ namespace com.bemaservices.WorkflowExtensions.Workflow.Action
     /// Sets an entity attribute.
     /// </summary>
     [ActionCategory( "BEMA Services > Workflow Extensions" )]
-    [Description( "Sets entity attributes." )]
+    [Description( "Sets entity attributes. This action will be retired soon. Use the modify entity Lava command instead (for example {% modifyperson %}, which needs the RockEntityModify Lava command enabled), run from a Lava Run action." )]
     [Export( typeof( ActionComponent ) )]
     [ExportMetadata( "ComponentName", "Entity Attributes Set" )]
 
     [EntityTypeField( "Entity Type", false, "The type of Entity.", true, "", 0, "EntityType" )]
-    [WorkflowTextOrAttribute( "Entity Id or Guid", "Entity Attribute", "The id or guid of the entity. <span class='tip tip-lava'></span>", true, "", "", 1, "EntityIdGuid" )]
+    [WorkflowTextOrAttribute( "Entity Id or Guid", "Entity Attribute", "The Guid or IdKey of the entity. Plain integer ids are not accepted. <span class='tip tip-lava'></span>", true, "", "", 1, "EntityIdGuid" )]
     [MatrixField( "F9267429-44ED-46AB-8A9D-A8FF904DD056", "Set Entity Attributes", "", false, "", 2, "Matrix" )]
     public class SetEntityAttribute : ActionComponent
     {
@@ -74,19 +74,8 @@ namespace com.bemaservices.WorkflowExtensions.Workflow.Action
             EntityTypeService entityTypeService = new EntityTypeService( _rockContext );
             IEntity entityObject = null;
             string entityIdGuidString = ExtensionMethods.GetActionSettingValue( action, "EntityIdGuid", mergeFields ).Trim();
-            var entityGuid = entityIdGuidString.AsGuidOrNull();
-            if ( entityGuid.HasValue )
-            {
-                entityObject = entityTypeService.GetEntity( entityType.Id, entityGuid.Value );
-            }
-            else
-            {
-                var entityId = entityIdGuidString.AsIntegerOrNull();
-                if ( entityId.HasValue )
-                {
-                    entityObject = entityTypeService.GetEntity( entityType.Id, entityId.Value );
-                }
-            }
+            // Guid or IdKey only; plain integer Ids are refused (RSA-0109-005).
+            entityObject = ExtensionMethods.GetEntityByGuidOrIdKey( entityTypeService, entityType.Id, entityIdGuidString );
 
             if ( entityObject == null )
             {

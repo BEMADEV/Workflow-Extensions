@@ -34,12 +34,12 @@ namespace com.bemaservices.WorkflowExtensions.Workflow.Action
     /// Sets an entity property.
     /// </summary>
     [ActionCategory( "BEMA Services > Workflow Extensions" )]
-    [Description( "Sets entity properties." )]
+    [Description( "Sets entity properties. This action will be retired soon. Use the modify entity Lava command instead (for example {% modifyperson %}, which needs the RockEntityModify Lava command enabled), run from a Lava Run action." )]
     [Export( typeof( ActionComponent ) )]
     [ExportMetadata( "ComponentName", "Entity Properties Set" )]
 
     [EntityTypeField( "Entity Type", false, "The type of Entity.", true, "", 0, "EntityType" )]
-    [WorkflowTextOrAttribute( "Entity Id or Guid", "Entity Attribute", "The id or guid of the entity. <span class='tip tip-lava'></span>", true, "", "", 1, "EntityIdGuid" )]
+    [WorkflowTextOrAttribute( "Entity Id or Guid", "Entity Attribute", "The Guid or IdKey of the entity. Plain integer ids are not accepted. <span class='tip tip-lava'></span>", true, "", "", 1, "EntityIdGuid" )]
     [MatrixField( "91339C27-CA24-4038-A382-7C59A1DE5906", "Set Entity Properties", "", false, "", 2, "Matrix" )]
     [CustomDropdownListField( "Empty Value Handling", "How to handle empty property values.", "IGNORE^Ignore empty values,EMPTY^Set to empty,NULL^Set to NULL", true, "", "", 4, "EmptyValueHandling" )]
     [WorkflowAttribute( "Entity Guid", "The attribute that the entity's guid is saved to. If the Entity Id is and this attribute is set, a new entity will be created.",
@@ -82,18 +82,8 @@ namespace com.bemaservices.WorkflowExtensions.Workflow.Action
             string entityIdGuidString = ExtensionMethods.GetActionSettingValue( action, "EntityIdGuid", mergeFields ).Trim();
             var entityGuid = entityIdGuidString.AsGuidOrNull();
             var newEntity = false;
-            if ( entityGuid.HasValue )
-            {
-                entityObject = entityTypeService.GetEntity( entityType.Id, entityGuid.Value );
-            }
-            else
-            {
-                var entityId = entityIdGuidString.AsIntegerOrNull();
-                if ( entityId.HasValue )
-                {
-                    entityObject = entityTypeService.GetEntity( entityType.Id, entityId.Value );
-                }
-            }
+            // Guid or IdKey only; plain integer Ids are refused (RSA-0109-005).
+            entityObject = ExtensionMethods.GetEntityByGuidOrIdKey( entityTypeService, entityType.Id, entityIdGuidString );
 
             if ( entityObject == null && entityType.Guid == Rock.SystemGuid.EntityType.PERSON.AsGuid() && entityGuid.HasValue )
             {

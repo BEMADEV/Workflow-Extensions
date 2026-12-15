@@ -33,7 +33,7 @@ namespace com.bemaservices.WorkflowExtensions.Workflow.Action
     /// Adds person to a group using a workflow attribute.
     /// </summary>
     [ActionCategory( "BEMA Services > Workflow Extensions" )]
-    [Description( "Adds person to a group using a workflow attribute." )]
+    [Description( "Adds person to a group using a workflow attribute. This action will be retired soon. Use the modify entity Lava command instead (for example {% modifyperson %}, which needs the RockEntityModify Lava command enabled), run from a Lava Run action." )]
     [Export( typeof( ActionComponent ) )]
     [ExportMetadata( "ComponentName", "Group Member Add From Attribute" )]
 
@@ -59,9 +59,9 @@ namespace com.bemaservices.WorkflowExtensions.Workflow.Action
         FieldTypeClassNames = new string[] { "Rock.Field.Types.GroupRoleFieldType" } )]
 
     [BooleanField( "Disable Security Groups",
-        Description = "When set to 'Yes', if the group given is a security type group the action will not be marked as a success and an error will be logged.",
+        Description = "When set to 'Yes', if the group given is a security type group the action will not be marked as a success and an error will be logged. Defaults to 'Yes', so a requester can't join a security role through a form value.",
         Key = AttributeKey.DisableSecurityGroups,
-        DefaultBooleanValue = false,
+        DefaultBooleanValue = true,
         IsRequired = false,
         Order = 3 )]
 
@@ -143,7 +143,7 @@ namespace com.bemaservices.WorkflowExtensions.Workflow.Action
             else
             {
                 // Check if this is a security group and show an error if that functionality has been disabled.
-                var disableSecurityGroups = GetAttributeValue( action, AttributeKey.DisableSecurityGroups ).AsBooleanOrNull() ?? false;
+                var disableSecurityGroups = GetAttributeValue( action, AttributeKey.DisableSecurityGroups ).AsBooleanOrNull() ?? true;
                 if ( group.IsSecurityRoleOrSecurityGroupType() && disableSecurityGroups )
                 {
                     errorMessages.Add( $"\"{group.Name}\" is a Security group. The settings for this workflow action do not allow it to add a person to a security group." );

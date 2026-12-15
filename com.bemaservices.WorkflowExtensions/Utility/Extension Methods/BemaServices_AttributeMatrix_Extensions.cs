@@ -107,6 +107,31 @@ namespace com.bemaservices.WorkflowExtensions
         }
 
         /// <summary>
+        /// Gets an entity from a Guid or IdKey. Plain integer Ids are refused, so a value a requester can set can't be
+        /// used to walk through records by number (RSA-0109-005).
+        /// </summary>
+        /// <param name="entityTypeService">The entity type service.</param>
+        /// <param name="entityTypeId">The entity type identifier.</param>
+        /// <param name="entityGuidOrIdKey">The entity's Guid or IdKey.</param>
+        /// <returns>The entity, or <c>null</c> if the value isn't a Guid or IdKey, or no entity matches.</returns>
+        public static IEntity GetEntityByGuidOrIdKey( EntityTypeService entityTypeService, int entityTypeId, string entityGuidOrIdKey )
+        {
+            var entityGuid = entityGuidOrIdKey.AsGuidOrNull();
+            if ( entityGuid.HasValue )
+            {
+                return entityTypeService.GetEntity( entityTypeId, entityGuid.Value );
+            }
+
+            if ( entityGuidOrIdKey.IsNullOrWhiteSpace() || entityGuidOrIdKey.AsIntegerOrNull().HasValue )
+            {
+                return null;
+            }
+
+            var entityId = Rock.Utility.IdHasher.Instance.GetId( entityGuidOrIdKey );
+            return entityId.HasValue ? entityTypeService.GetEntity( entityTypeId, entityId.Value ) : null;
+        }
+
+        /// <summary>
         /// Gets the attribute a WorkflowTextOrAttribute setting selects.
         /// </summary>
         /// <param name="setting">The setting's stored value.</param>
