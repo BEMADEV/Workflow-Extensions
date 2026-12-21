@@ -14,10 +14,10 @@
   <ItemGroup>
     <PackageReference Include="SparkDevNetwork.Rock.Build.Tasks" Version="1.0.4" />
     <PackageReference Include="SparkDevNetwork.Rock.Analyzers" Version="1.0.4" />
-    <PackageReference Include="RockRMS.Rock" Version="18.2.4" />
-    <PackageReference Include="RockRMS.Rock.Blocks" Version="18.2.4" />
-    <PackageReference Include="RockRMS.Rock.Rest" Version="18.2.4" />
-    <PackageReference Include="Microsoft.AspNet.WebApi.Core" Version="5.2.3" />
+    <PackageReference Include="RockRMS.Rock" Version="18.9.0" />
+    <PackageReference Include="RockRMS.Rock.Blocks" Version="18.9.0" />
+    <PackageReference Include="RockRMS.Rock.Rest" Version="18.9.0" />
+    <PackageReference Include="Microsoft.AspNet.WebApi.Core" Version="5.2.3" NoWarn="NU1605" />
   </ItemGroup>
 
   <ItemGroup>
