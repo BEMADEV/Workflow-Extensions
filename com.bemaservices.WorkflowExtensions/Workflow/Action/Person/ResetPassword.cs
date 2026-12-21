@@ -78,6 +78,13 @@ namespace com.bemaservices.WorkflowExtensions.Workflow.Action
                 url = action.GetWorkflowAttributeValue( guid );
             }
 
+            // The reset code is appended to this link, so it must point back to this Rock server (RSA-0109-006).
+            if ( !IsRockSiteUrl( url, rockContext ) )
+            {
+                errorMessages.Add( "Password not reset: the Url must point to one of this Rock server's sites." );
+                return false;
+            }
+
             // get person
             Person person = null;
 
@@ -187,5 +194,36 @@ namespace com.bemaservices.WorkflowExtensions.Workflow.Action
                 return true;
         }
 
+        /// <summary>
+        /// Determines whether a URL is an absolute http or https link to this Rock server: its host exactly matches a
+        /// site domain or the host of the Public or Internal Application Root.
+        /// </summary>
+        /// <param name="url">The URL.</param>
+        /// <param name="rockContext">The rock context.</param>
+        /// <returns><c>true</c> if the URL points to this Rock server; otherwise <c>false</c>.</returns>
+        private static bool IsRockSiteUrl( string url, RockContext rockContext )
+        {
+            Uri uri;
+            if ( !Uri.TryCreate( url, UriKind.Absolute, out uri ) || ( uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps ) )
+            {
+                return false;
+            }
+
+            var host = uri.Host;
+            var globalAttributes = GlobalAttributesCache.Get();
+            var applicationRootHosts = new[] { "PublicApplicationRoot", "InternalApplicationRoot" }
+                .Select( key => globalAttributes.GetValue( key ) )
+                .Select( root => Uri.TryCreate( root, UriKind.Absolute, out var rootUri ) ? rootUri.Host : null )
+                .Where( rootHost => rootHost != null );
+
+            if ( applicationRootHosts.Any( rootHost => string.Equals( rootHost, host, StringComparison.OrdinalIgnoreCase ) ) )
+            {
+                return true;
+            }
+
+            // An exact match only; SiteCache.GetSiteByDomain also accepts any host that contains a site domain. A domain may be stored with its port.
+            var siteDomainService = new SiteDomainService( rockContext );
+            return siteDomainService.GetByDomain( host ) != null || siteDomainService.GetByDomain( uri.Authority ) != null;
+        }
     }
 }
